@@ -6,6 +6,7 @@ import { Image, ImageBackground ,
   StyleSheet,
   ScrollView,
   StatusBar,
+  ActivityIndicator,
   Platform,
 } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -27,6 +28,7 @@ export default function Home() {
   const tabBarHeight = useBottomTabBarHeight()
 
   const [user, setUser] = useState(null)
+  const [isAuthLoading, setIsAuthLoading] = useState(true)
 
   const getProfile = useCallback(async () => {
     try {
@@ -54,12 +56,24 @@ export default function Home() {
       }
     } catch (err) {
       console.log(err)
+      router.replace('/login')
+    } finally {
+      setIsAuthLoading(false)
     }
-  }, [])
+  }, [router])
 
   useEffect(() => {
     getProfile()
   }, [getProfile])
+
+  if (isAuthLoading || !user) {
+    return (
+      <View style={styles.loadingContainer}>
+        <StatusBar barStyle="light-content" backgroundColor={BLUE} translucent={false} />
+        <ActivityIndicator size="large" color="#ffffff" />
+      </View>
+    )
+  }
 
   return (
     <View style={styles.root}>
@@ -334,6 +348,12 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BLUE,
+  },
 
   root: {
     flex: 1,
