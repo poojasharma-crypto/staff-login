@@ -23,18 +23,22 @@ export default function TabLayout() {
     checkAuth()
   }, [])
 
+  // 🔐 Loading Screen
   if (isCheckingAuth) {
     return (
       <View style={styles.authGate}>
         <View style={styles.loaderCard}>
           <ActivityIndicator size="large" color="#0ea5e9" />
           <Text style={styles.loaderTitle}>Please wait...</Text>
-          <Text style={styles.loaderSubtitle}>Checking your login session</Text>
+          <Text style={styles.loaderSubtitle}>
+            Checking your login session
+          </Text>
         </View>
       </View>
     )
   }
 
+  // 🔐 Redirect if not logged in
   if (!isLoggedIn) {
     return <Redirect href="/login" />
   }
@@ -44,14 +48,17 @@ export default function TabLayout() {
       initialRouteName="home"
       screenOptions={({ route }) => ({
         headerShown: false,
+
+        // ✅ Modern floating tab bar
         tabBarStyle: styles.tabBar,
 
-        tabBarLabelStyle: {
-          fontSize: 12,
-          marginTop: -4,
-          fontWeight: '500',
+        tabBarLabelStyle: styles.label,
+
+        tabBarItemStyle: {
+          paddingVertical: 6,
         },
 
+        // ✅ Icons
         tabBarIcon: ({ color, focused }) => {
           let iconName
 
@@ -60,31 +67,39 @@ export default function TabLayout() {
           } else if (route.name === 'Attendance') {
             iconName = focused ? 'calendar' : 'calendar-outline'
           } else if (route.name === 'Leave') {
-            iconName = focused ? 'document-text' : 'document-text-outline'
+            iconName = focused
+              ? 'document-text'
+              : 'document-text-outline'
           } else if (route.name === 'ProfileScreen') {
             iconName = focused ? 'person' : 'person-outline'
           }
 
-          return (
-            <View style={styles.iconWrap}>
-              <Ionicons name={iconName} size={22} color={color} />
-            </View>
-          )
+          return <Ionicons name={iconName} size={22} color={color} />
         },
 
         tabBarActiveTintColor: '#0ea5e9',
         tabBarInactiveTintColor: '#94a3b8',
       })}
     >
+      {/* ✅ Visible Tabs */}
       <Tabs.Screen name="home" options={{ title: 'Dashboard' }} />
       <Tabs.Screen name="Attendance" options={{ title: 'Attendance' }} />
       <Tabs.Screen name="Leave" options={{ title: 'Leave' }} />
       <Tabs.Screen name="ProfileScreen" options={{ title: 'Profile' }} />
+
+      {/* ❌ Hidden index tab */}
+      <Tabs.Screen
+        name="index"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   )
 }
 
 const styles = StyleSheet.create({
+  // 🔐 Auth Loader
   authGate: {
     flex: 1,
     alignItems: 'center',
@@ -114,18 +129,28 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#64748b',
   },
+
+  // ✅ Tab Bar Design (matches your screenshot)
   tabBar: {
     position: 'absolute',
-    height: 70,
-    borderTopLeftRadius: 25,
-    borderTopRightRadius: 25,
-    backgroundColor: '#fff',
-    elevation: 10,
+    height: 75,
+    left: 15,
+    right: 15,
+    bottom: 0,
+
+    borderRadius: 25,
+    backgroundColor: '#ffffff',
+
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
   },
 
-  iconWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 5,
+  label: {
+    fontSize: 12,
+    fontWeight: '500',
+    marginBottom: 6,
   },
 })

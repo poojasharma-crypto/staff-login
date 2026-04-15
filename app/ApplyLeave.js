@@ -13,10 +13,13 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import axios from "axios";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function ApplyLeave() {
   const router = useRouter();
@@ -24,19 +27,76 @@ export default function ApplyLeave() {
   const [fromDate, setFromDate] = useState(new Date());
   const [toDate, setToDate] = useState(new Date());
   const [reason, setReason] = useState("");
-const [leaveType, setLeaveType] = useState(null);
+  const [leaveType, setLeaveType] = useState(null);
 
-const leaveOptions = [
-  { label: "Paid Leave", value: "paid" },
-  { label: "Sick Leave", value: "sick" },
-  { label: "Casual Leave", value: "casual" },
-  { label: "Half Day", value: "half" },
-];
   const [showFrom, setShowFrom] = useState(false);
   const [showTo, setShowTo] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const leaveOptions = [
+    { label: "Paid Leave", value: "paid" },
+    { label: "Sick Leave", value: "sick" },
+    { label: "Casual Leave", value: "casual" },
+    { label: "Half Day", value: "half" },
+  ];
 
   const formatDate = (date) => {
     return date.toLocaleDateString("en-GB");
+  };
+
+  // ✅ SUBMIT FUNCTION
+  const handleSubmit = async () => {
+    if (!leaveType || !reason) {
+      Alert.alert("Error", "Please fill all fields");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      // ✅ get user_id safely
+      const storedUserId = await AsyncStorage.getItem("user_id");
+
+      const payload = {
+        user_id: storedUserId || 1, // fallback (avoid null issue)
+        leave_type: leaveType,
+        start_date: fromDate.toISOString().split("T")[0],
+        end_date: toDate.toISOString().split("T")[0],
+        reason: reason,
+        status: "pending",
+      };
+
+      const res = await axios.post(
+        `${process.env.EXPO_PUBLIC_API_URL}/api/leave_request`,
+        payload
+      );
+
+      console.log("API RESPONSE:", res.data);
+
+      // ✅ FIXED CONDITION
+      if (res?.data?.success === true) {
+        Alert.alert("Success", "Leave applied successfully");
+
+        // go to home (refresh count)
+     router.replace("/tabs/Leave");
+      } else {
+        Alert.alert(
+          "Error",
+          res?.data?.error || res?.data?.message || "Failed to apply leave"
+        );
+      }
+    } catch (error) {
+      console.log("API ERROR:", error);
+
+      Alert.alert(
+        "Error",
+        error?.response?.data?.error ||
+          error.message ||
+          "Network / Server Error"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -59,7 +119,7 @@ const leaveOptions = [
 
           <ScrollView keyboardShouldPersistTaps="handled">
             
-            {/* TOP IMAGE */}
+            {/* IMAGE */}
             <Image
               source={require("../assets/images/documents.png")}
               style={styles.topImage}
@@ -70,29 +130,21 @@ const leaveOptions = [
               
               {/* LEAVE TYPE */}
               <Text style={styles.label}>Leave Type</Text>
-           <View style={styles.inputBox}>
-  <Ionicons name="briefcase" size={16} color="#4CAF50" />
-
-<Dropdown
-  style={{ flex: 1, marginLeft: 8 }}
-  data={leaveOptions}
-  labelField="label"
-  valueField="value"
-  placeholder="Select Leave Type"
-  value={leaveType}
-  onChange={(item) => setLeaveType(item.value)}
-  renderItem={(item) => (
-    <View style={{ padding: 10 }}>
-      <Text>{item.label}</Text>
-    </View>
-  )}
-/>
-</View>
+              <View style={styles.inputBox}>
+                <Ionicons name="briefcase" size={16} color="#4CAF50" />
+                <Dropdown
+                  style={{ flex: 1, marginLeft: 8 }}
+                  data={leaveOptions}
+                  labelField="label"
+                  valueField="value"
+                  placeholder="Select Leave Type"
+                  value={leaveType}
+                  onChange={(item) => setLeaveType(item.value)}
+                />
+              </View>
 
               {/* DATE ROW */}
               <View style={styles.row}>
-                
-                {/* FROM */}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label}>From Date</Text>
                   <TouchableOpacity
@@ -108,7 +160,6 @@ const leaveOptions = [
 
                 <View style={{ width: 10 }} />
 
-                {/* TO */}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.label}>To Date</Text>
                   <TouchableOpacity
@@ -122,11 +173,6 @@ const leaveOptions = [
                   </TouchableOpacity>
                 </View>
               </View>
-
-              {/* DAYS TEXT */}
-              <Text style={styles.daysText}>
-                3 days leave from 28 April to 30 April
-              </Text>
 
               {/* REASON */}
               <Text style={styles.label}>Reason</Text>
@@ -151,9 +197,12 @@ const leaveOptions = [
 
                 <TouchableOpacity
                   style={styles.submitBtn}
-                  onPress={() => router.back()}
+                  onPress={handleSubmit}
+                  disabled={loading}
                 >
-                  <Text style={styles.submitText}>Submit</Text>
+                  <Text style={styles.submitText}>
+                    {loading ? "Submitting..." : "Submit"}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -180,7 +229,6 @@ const leaveOptions = [
                 }}
               />
             )}
-
           </ScrollView>
         </SafeAreaView>
       </KeyboardAvoidingView>
@@ -189,10 +237,7 @@ const leaveOptions = [
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F2F5FA",
-  },
+  container: { flex: 1, backgroundColor: "#F2F5FA" },
 
   header: {
     backgroundColor: "#4A90E2",
@@ -204,17 +249,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  headerTitle: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "600",
-  },
+  headerTitle: { color: "#fff", fontSize: 18, fontWeight: "600" },
 
-  topImage: {
-    width: "100%",
-    height: 160,
-    marginTop: 10,
-  },
+  topImage: { width: "100%", height: 160, marginTop: 10 },
 
   card: {
     backgroundColor: "#fff",
@@ -224,11 +261,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
-  label: {
-    color: "#666",
-    marginTop: 10,
-    marginBottom: 5,
-  },
+  label: { color: "#666", marginTop: 10, marginBottom: 5 },
 
   inputBox: {
     flexDirection: "row",
@@ -238,28 +271,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
 
-  inputText: {
-    marginLeft: 8,
-    flex: 1,
-  },
+  inputText: { marginLeft: 8, flex: 1 },
 
-  iconLeft: {
-    marginRight: 5,
-  },
+  row: { flexDirection: "row" },
 
-  row: {
-    flexDirection: "row",
-  },
-
-  daysText: {
-    marginTop: 10,
-    color: "#888",
-  },
-
-  buttonRow: {
-    flexDirection: "row",
-    marginTop: 20,
-  },
+  buttonRow: { flexDirection: "row", marginTop: 20 },
 
   cancelBtn: {
     flex: 1,
@@ -278,17 +294,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  cancelText: {
-    color: "#333",
-    fontWeight: "500",
-  },
-
-  submitText: {
-    color: "#fff",
-    fontWeight: "600",
-  },
-  dropdown: {
-  flex: 1,
-  marginLeft: 8,
-},
+  cancelText: { color: "#333", fontWeight: "500" },
+  submitText: { color: "#fff", fontWeight: "600" },
 });
