@@ -29,6 +29,7 @@ export default function Home() {
 
   const [user, setUser] = useState(null)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
+  const [isProfileImageError, setIsProfileImageError] = useState(false)
 
   const getProfile = useCallback(async () => {
     try {
@@ -66,6 +67,10 @@ export default function Home() {
     getProfile()
   }, [getProfile])
 
+  useEffect(() => {
+    setIsProfileImageError(false)
+  }, [user?.profile_image])
+
   if (isAuthLoading || !user) {
     return (
       <View style={styles.loadingContainer}>
@@ -74,6 +79,25 @@ export default function Home() {
       </View>
     )
   }
+
+  const normalizedGender = user?.gender?.trim().toLowerCase()
+  const apiBaseUrl = (process.env.EXPO_PUBLIC_API_URL || '').trim().replace(/\/+$/, '')
+  const profileImagePath = (user?.profile_image || '').trim()
+  const resolvedProfileImageUri = profileImagePath
+    ? profileImagePath.startsWith('http')
+      ? profileImagePath
+      : `${apiBaseUrl}${profileImagePath.startsWith('/') ? '' : '/'}${profileImagePath}`
+    : ''
+
+  const profileImageSource = resolvedProfileImageUri && !isProfileImageError
+    ? { uri: resolvedProfileImageUri }
+    : normalizedGender === 'female'
+    ? require('../../assets/images/women.png')
+    : normalizedGender === 'male'
+    ? require('../../assets/images/men.png')
+    : user?.name?.toLowerCase().includes('a')
+    ? require('../../assets/images/women.png')
+    : require('../../assets/images/men.png')
 
   return (
     <View style={styles.root}>
@@ -95,18 +119,9 @@ export default function Home() {
 
           <View style={styles.headerRow}>
            <Image
-  source={
-    user?.profile_image
-      ? { uri: user.profile_image }
-      : user?.gender === 'female'
-      ? require('../../assets/images/women.png')
-      : user?.gender === 'male'
-      ? require('../../assets/images/men.png')
-      : user?.name?.toLowerCase().includes('a') // fallback guess
-      ? require('../../assets/images/women.png')
-      : require('../../assets/images/men.png')
-  }
+  source={profileImageSource}
   style={styles.profileImage}
+  onError={() => setIsProfileImageError(true)}
 />
 
             <View style={styles.headerTexts}>
@@ -289,7 +304,7 @@ export default function Home() {
     {/* ─── BOTTOM GRID ─── */}
 <View style={styles.grid}>
 
-  {/* My Staff */}
+  {/* Performance */}
   <TouchableOpacity
     activeOpacity={0.88}
     style={[styles.gridBox, { backgroundColor: '#0ea5e9' }]}
@@ -305,7 +320,7 @@ export default function Home() {
         style={{ marginBottom: 10 }}
       />
       <Text style={styles.boxLabel} numberOfLines={1}>
-        My Staff
+        Performance
       </Text>
     </View>
   </TouchableOpacity>
